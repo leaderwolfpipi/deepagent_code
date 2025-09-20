@@ -1,0 +1,28 @@
+# .github/workflows/dependency-review.yml
+name: 'Dependency Review'
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 'Checkout Repository'
+        uses: actions/checkout@v5
+      
+      - name: 'Dependency Review'
+        uses: actions/dependency-review-action@v4
+        with:
+          # Fail on high or critical severity vulnerabilities
+          fail-on-severity: high
+          
+          # Optional: Block specific problematic licenses if needed
+          # deny-licenses: GPL-3.0, LGPL-2.0
+          
+          # Optional: Fail on vulnerabilities in both runtime and development dependencies
+          fail-on-scopes: development, runtime
+          
+          # Optional: Add comments to PR with summary of findings
+          comment-summary-in-pr: always

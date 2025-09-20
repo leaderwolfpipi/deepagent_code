@@ -1,0 +1,25 @@
+# Security Policy
+
+## Dependency Management
+
+This project enforces strict security policies for dependencies:
+
+1. All pull requests are automatically scanned for vulnerable dependencies using GitHub's Dependency Review.
+2. PRs that introduce high or critical severity vulnerabilities will be blocked from merging.
+3. Dependabot is configured to automatically create PRs for security updates.
+
+## For Developers
+
+To ensure your code meets our security requirements:
+
+- Run `npm audit` (or equivalent for your package manager) before submitting PRs
+- Review all Dependabot PRs promptly
+- Do not disable or bypass security checks
+- Report any security concerns to the security team
+
+## Tools Used
+
+- GitHub Dependency Review
+- Dependabot
+- Pre-commit hooks
+- Snyk (optional)

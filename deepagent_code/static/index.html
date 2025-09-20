@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepAgent Code - 智能编程助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        .chat-container {
+            height: 400px;
+            overflow-y: auto;
+        }
+        .message {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .code-block {
+            background-color: #f8f9fa;
+            border-radius: 6px;
+            padding: 12px;
+            font-family: 'Courier New', monospace;
+            border-left: 4px solid #007bff;
+        }
+        .loading {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <!-- 头部 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+                🤖 DeepAgent Code
+                <span class="ml-4 text-sm font-normal text-gray-600">智能编程助手</span>
+            </h1>
+            <p class="text-gray-600 mt-2">基于FastAPI的Web服务，让您通过Web界面与DeepAgent进行交互</p>
+        </div>
+
+        <!-- 状态面板 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">🌐 连接状态</h3>
+                <div id="connection-status" class="text-red-500">未连接</div>
+                <button id="connect-btn" class="mt-2 bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                    创建会话
+                </button>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">📊 会话信息</h3>
+                <div id="session-info" class="text-gray-600">暂无会话</div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">⚙️ 配置状态</h3>
+                <div id="config-status" class="text-gray-600">检查中...</div>
+            </div>
+        </div>
+
+        <!-- 主要聊天界面 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 聊天区域 -->
+            <div class="lg:col-span-2 bg-white rounded-lg shadow-md">
+                <div class="p-4 border-b">
+                    <h2 class="text-xl font-semibold text-gray-800">💬 与DeepAgent对话</h2>
+                </div>
+                
+                <!-- 聊天消息 -->
+                <div id="chat-messages" class="chat-container p-4 space-y-4">
+                    <div class="message bg-blue-50 p-3 rounded-lg">
+                        <div class="font-semibold text-blue-800">🤖 DeepAgent</div>
+                        <div class="text-gray-700 mt-1">
+                            你好！我是DeepAgent Code智能编程助手。我可以帮您：
+                            <ul class="mt-2 ml-4 list-disc">
+                                <li>创建和管理编程项目</li>
+                                <li>编写和分析代码</li>
+                                <li>提供技术建议和最佳实践</li>
+                                <li>协助解决编程问题</li>
+                            </ul>
+                            请告诉我您需要什么帮助！
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 输入区域 -->
+                <div class="p-4 border-t">
+                    <div class="flex space-x-2">
+                        <input 
+                            type="text" 
+                            id="message-input" 
+                            placeholder="输入您的问题或需求..."
+                            class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <button 
+                            id="send-btn" 
+                            class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 disabled:bg-gray-400"
+                            disabled
+                        >
+                            发送
+                        </button>
+                    </div>
+                    <div class="mt-2 flex space-x-4">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="stream-mode" class="mr-2">
+                            <span class="text-sm text-gray-600">流式响应</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 侧边栏 -->
+            <div class="space-y-6">
+                <!-- 快速操作 -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">🚀 快速操作</h3>
+                    <div class="space-y-2">
+                        <button class="quick-action w-full text-left bg-gray-50 hover:bg-gray-100 p-3 rounded-lg text-sm" 
+                                data-message="请帮我创建一个Python Flask项目">
+                            📦 创建Flask项目
+                        </button>
+                        <button class="quick-action w-full text-left bg-gray-50 hover:bg-gray-100 p-3 rounded-lg text-sm"
+                                data-message="请帮我创建一个React前端项目">
+                            ⚛️ 创建React项目
+                        </button>
+                        <button class="quick-action w-full text-left bg-gray-50 hover:bg-gray-100 p-3 rounded-lg text-sm"
+                                data-message="请帮我分析当前项目的代码质量">
+                            🔍 代码质量分析
+                        </button>
+                        <button class="quick-action w-full text-left bg-gray-50 hover:bg-gray-100 p-3 rounded-lg text-sm"
+                                data-message="请为我设计一个微服务架构">
+                            🏗️ 架构设计
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 项目文件 -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">📁 项目文件</h3>
+                    <div id="file-list" class="text-sm text-gray-600">
+                        暂无文件
+                    </div>
+                    <button id="refresh-files" class="mt-2 text-blue-500 hover:text-blue-600 text-sm">
+                        🔄 刷新文件列表
+                    </button>
+                </div>
+
+                <!-- 任务状态 -->
+                <div class="bg-white rounded-lg shadow-md p-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">✅ 任务状态</h3>
+                    <div id="task-status" class="text-sm text-gray-600">
+                        暂无任务
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能区域 -->
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- API测试 -->
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">🧪 API测试</h3>
+                <div class="space-y-2">
+                    <button class="api-test w-full bg-green-500 text-white p-2 rounded hover:bg-green-600"
+                            data-endpoint="/health">
+                        健康检查
+                    </button>
+                    <button class="api-test w-full bg-blue-500 text-white p-2 rounded hover:bg-blue-600"
+                            data-endpoint="/config/status">
+                        配置状态
+                    </button>
+                    <button class="api-test w-full bg-purple-500 text-white p-2 rounded hover:bg-purple-600"
+                            data-endpoint="/sessions">
+                        会话列表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 系统日志 -->
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">📋 系统日志</h3>
+                <div id="system-log" class="bg-gray-50 p-3 rounded h-32 overflow-y-auto text-xs font-mono">
+                    系统启动完成...<br>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentSessionId = null;
+        let websocket = null;
+        let isConnected = false;
+
+        // API基础URL
+        const API_BASE = '';  // 相对路径
+
+        // DOM元素
+        const connectBtn = document.getElementById('connect-btn');
+        const sendBtn = document.getElementById('send-btn');
+        const messageInput = document.getElementById('message-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const connectionStatus = document.getElementById('connection-status');
+        const sessionInfo = document.getElementById('session-info');
+        const configStatus = document.getElementById('config-status');
+        const fileList = document.getElementById('file-list');
+        const taskStatus = document.getElementById('task-status');
+        const systemLog = document.getElementById('system-log');
+
+        // 工具函数
+        function log(message) {
+            const timestamp = new Date().toLocaleTimeString();
+            systemLog.innerHTML += `[${timestamp}] ${message}<br>`;
+            systemLog.scrollTop = systemLog.scrollHeight;
+        }
+
+        function addMessage(sender, content, isUser = false) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message p-3 rounded-lg ${isUser ? 'bg-green-50' : 'bg-blue-50'}`;
+            
+            // 处理代码块
+            const formattedContent = content.replace(/```(\w+)?\n([\s\S]*?)```/g, 
+                '<div class="code-block mt-2"><pre><code>$2</code></pre></div>');
+            
+            messageDiv.innerHTML = `
+                <div class="font-semibold ${isUser ? 'text-green-800' : 'text-blue-800'}">
+                    ${isUser ? '👤 用户' : '🤖 DeepAgent'}
+                </div>
+                <div class="text-gray-700 mt-1">${formattedContent}</div>
+            `;
+            
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showLoading() {
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-message';
+            loadingDiv.className = 'message p-3 rounded-lg bg-gray-50';
+            loadingDiv.innerHTML = `
+                <div class="font-semibold text-gray-800">🤖 DeepAgent</div>
+                <div class="text-gray-700 mt-1 flex items-center">
+                    <div class="loading mr-2"></div>
+                    正在思考中...
+                </div>
+            `;
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return loadingDiv;
+        }
+
+        function removeLoading() {
+            const loadingMsg = document.getElementById('loading-message');
+            if (loadingMsg) {
+                loadingMsg.remove();
+            }
+        }
+
+        // API调用函数
+        async function createSession() {
+            try {
+                log('正在创建会话...');
+                const response = await axios.post(`${API_BASE}/sessions`, {
+                    custom_instructions: "你是一个专业的编程助手，请用中文回答。",
+                    enable_subagents: true
+                });
+                
+                currentSessionId = response.data.session_id;
+                updateConnectionStatus(true);
+                log(`会话创建成功: ${currentSessionId}`);
+                
+                // 连接WebSocket
+                if (websocket) {
+                    websocket.close();
+                }
+                connectWebSocket();
+                
+                return currentSessionId;
+            } catch (error) {
+                log(`会话创建失败: ${error.message}`);
+                throw error;
+            }
+        }
+
+        async function sendMessage(message, stream = false) {
+            if (!currentSessionId) {
+                throw new Error('请先创建会话');
+            }
+
+            const loadingMsg = showLoading();
+            
+            try {
+                const response = await axios.post(`${API_BASE}/agent/invoke`, {
+                    message: message,
+                    session_id: currentSessionId,
+                    stream: stream
+                });
+                
+                removeLoading();
+                
+                if (stream) {
+                    log('已发送流式请求，等待WebSocket响应...');
+                } else {
+                    addMessage('DeepAgent', response.data.response);
+                    log('消息处理完成');
+                }
+                
+                // 刷新文件列表和任务状态
+                refreshFileList();
+                refreshTaskStatus();
+                
+            } catch (error) {
+                removeLoading();
+                addMessage('DeepAgent', `❌ 处理消息时出错: ${error.message}`);
+                log(`发送消息失败: ${error.message}`);
+            }
+        }
+
+        async function refreshFileList() {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await axios.get(`${API_BASE}/files/${currentSessionId}`);
+                const files = response.data.files;
+                
+                if (files.length === 0) {
+                    fileList.innerHTML = '<div class="text-gray-500">暂无文件</div>';
+                } else {
+                    fileList.innerHTML = files.map(file => `
+                        <div class="mb-2 p-2 bg-gray-50 rounded cursor-pointer hover:bg-gray-100"
+                             onclick="viewFile('${file.path}')">
+                            <div class="font-mono text-sm">${file.path}</div>
+                            <div class="text-xs text-gray-500">${file.lines} 行, ${file.size} 字符</div>
+                        </div>
+                    `).join('');
+                }
+            } catch (error) {
+                log(`刷新文件列表失败: ${error.message}`);
+            }
+        }
+
+        async function refreshTaskStatus() {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await axios.get(`${API_BASE}/sessions/${currentSessionId}`);
+                const status = response.data.agent_status;
+                
+                const taskSummary = status.task_summary;
+                taskStatus.innerHTML = `
+                    <div class="space-y-1">
+                        <div>总任务: ${taskSummary.total_todos}</div>
+                        <div>待处理: ${taskSummary.pending_todos}</div>
+                        <div>进行中: ${taskSummary.in_progress_todos}</div>
+                        <div>已完成: ${taskSummary.completed_todos}</div>
+                    </div>
+                `;
+            } catch (error) {
+                log(`刷新任务状态失败: ${error.message}`);
+            }
+        }
+
+        async function checkConfigStatus() {
+            try {
+                const response = await axios.get(`${API_BASE}/config/status`);
+                const config = response.data.config_status;
+                const models = response.data.available_models;
+                
+                configStatus.innerHTML = `
+                    <div class="text-sm">
+                        <div>可用模型: ${models.join(', ') || '无'}</div>
+                        <div class="mt-1 text-xs text-gray-500">
+                            ${config.missing_vars.length > 0 ? 
+                                `缺失配置: ${config.missing_vars.join(', ')}` : 
+                                '配置完整 ✅'
+                            }
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                configStatus.innerHTML = '<div class="text-red-500">检查失败</div>';
+                log(`配置检查失败: ${error.message}`);
+            }
+        }
+
+        // WebSocket连接
+        function connectWebSocket() {
+            if (!currentSessionId) return;
+            
+            const wsUrl = `ws://${window.location.host}/ws/${currentSessionId}`;
+            websocket = new WebSocket(wsUrl);
+            
+            websocket.onopen = function() {
+                log('WebSocket连接成功');
+            };
+            
+            websocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                
+                switch(data.type) {
+                    case 'agent_response':
+                        removeLoading();
+                        addMessage('DeepAgent', data.content);
+                        log('收到流式响应');
+                        break;
+                    case 'agent_start':
+                        log('智能体开始处理...');
+                        break;
+                    case 'agent_complete':
+                        log('智能体处理完成');
+                        refreshFileList();
+                        refreshTaskStatus();
+                        break;
+                    case 'agent_error':
+                        removeLoading();
+                        addMessage('DeepAgent', `❌ 错误: ${data.error}`);
+                        log(`智能体处理错误: ${data.error}`);
+                        break;
+                    case 'pong':
+                        // 心跳响应
+                        break;
+                }
+            };
+            
+            websocket.onclose = function() {
+                log('WebSocket连接关闭');
+            };
+            
+            websocket.onerror = function(error) {
+                log(`WebSocket错误: ${error}`);
+            };
+        }
+
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            if (connected) {
+                connectionStatus.innerHTML = '<span class="text-green-500">已连接</span>';
+                connectBtn.textContent = '重新连接';
+                sendBtn.disabled = false;
+                sessionInfo.innerHTML = `<div class="text-sm">会话ID: ${currentSessionId}</div>`;
+            } else {
+                connectionStatus.innerHTML = '<span class="text-red-500">未连接</span>';
+                connectBtn.textContent = '创建会话';
+                sendBtn.disabled = true;
+                sessionInfo.innerHTML = '<div class="text-gray-500">暂无会话</div>';
+            }
+        }
+
+        // 事件监听
+        connectBtn.addEventListener('click', async function() {
+            try {
+                await createSession();
+            } catch (error) {
+                alert('创建会话失败: ' + error.message);
+            }
+        });
+
+        sendBtn.addEventListener('click', function() {
+            const message = messageInput.value.trim();
+            if (message) {
+                addMessage('用户', message, true);
+                const stream = document.getElementById('stream-mode').checked;
+                sendMessage(message, stream);
+                messageInput.value = '';
+            }
+        });
+
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendBtn.click();
+            }
+        });
+
+        // 快速操作按钮
+        document.querySelectorAll('.quick-action').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const message = this.dataset.message;
+                messageInput.value = message;
+                if (isConnected) {
+                    sendBtn.click();
+                }
+            });
+        });
+
+        // API测试按钮
+        document.querySelectorAll('.api-test').forEach(btn => {
+            btn.addEventListener('click', async function() {
+                const endpoint = this.dataset.endpoint;
+                try {
+                    const response = await axios.get(`${API_BASE}${endpoint}`);
+                    log(`API测试 ${endpoint}: 成功`);
+                    console.log(response.data);
+                } catch (error) {
+                    log(`API测试 ${endpoint}: 失败 - ${error.message}`);
+                }
+            });
+        });
+
+        // 刷新文件列表按钮
+        document.getElementById('refresh-files').addEventListener('click', refreshFileList);
+
+        // 文件查看功能
+        async function viewFile(filePath) {
+            if (!currentSessionId) return;
+            
+            try {
+                const response = await axios.post(`${API_BASE}/files/operation`, {
+                    session_id: currentSessionId,
+                    operation: 'read',
+                    file_path: filePath
+                });
+                
+                const content = response.data.content;
+                addMessage('DeepAgent', `📄 文件内容: ${filePath}\n\`\`\`\n${content}\n\`\`\``);
+            } catch (error) {
+                addMessage('DeepAgent', `❌ 读取文件失败: ${error.message}`);
+            }
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('页面加载完成');
+            checkConfigStatus();
+            
+            // 定期心跳
+            setInterval(function() {
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    websocket.send(JSON.stringify({
+                        type: 'ping',
+                        session_id: currentSessionId
+                    }));
+                }
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

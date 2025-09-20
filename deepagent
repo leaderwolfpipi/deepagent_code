@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""
+DeepAgent命令行工具入口点
+"""
+
+import sys
+import os
+from pathlib import Path
+
+# 添加当前目录到Python路径
+current_dir = Path(__file__).parent
+sys.path.insert(0, str(current_dir))
+
+def main():
+    """主入口函数"""
+    # 检查参数
+    if len(sys.argv) > 1:
+        command = sys.argv[1]
+        
+        if command == "configure":
+            # 运行配置工具
+            from deepagent_configure import main as configure_main
+            configure_main()
+            return
+        
+        elif command == "test":
+            # 测试配置
+            from deepagent_configure import test_configuration
+            success = test_configuration()
+            sys.exit(0 if success else 1)
+        
+        elif command == "version":
+            print("DeepAgent CLI v1.0.0")
+            print("基于DeepAgent Code框架的AI编程助手")
+            return
+        
+        elif command == "help":
+            print_help()
+            return
+        
+        elif command.startswith("-"):
+            # 处理选项参数
+            if command in ["-h", "--help"]:
+                print_help()
+                return
+            elif command in ["-v", "--version"]:
+                print("DeepAgent CLI v1.0.0")
+                return
+            else:
+                print(f"未知选项: {command}")
+                print("使用 'deepagent help' 查看帮助")
+                sys.exit(1)
+        else:
+            print(f"未知命令: {command}")
+            print("使用 'deepagent help' 查看帮助")
+            sys.exit(1)
+    
+    # 默认启动CLI
+    try:
+        from enhanced_deepagent_cli import EnhancedDeepAgentCLI
+        cli = EnhancedDeepAgentCLI()
+        cli.run()
+    except KeyboardInterrupt:
+        print("\n👋 再见！")
+    except Exception as e:
+        print(f"❌ 启动失败: {e}")
+        print("请运行 'deepagent configure' 配置环境")
+        sys.exit(1)
+
+def print_help():
+    """打印帮助信息"""
+    help_text = """
+DeepAgent CLI - AI编程助手命令行工具
+
+用法:
+  deepagent                    启动交互式CLI
+  deepagent configure          配置API密钥
+  deepagent test              测试配置
+  deepagent version           显示版本信息
+  deepagent help              显示此帮助
+
+选项:
+  -h, --help                  显示帮助信息
+  -v, --version               显示版本信息
+
+示例:
+  # 首次使用，配置API密钥
+  deepagent configure
+  
+  # 启动交互模式
+  deepagent
+  
+  # 测试配置是否正确
+  deepagent test
+
+更多信息请访问: https://github.com/deepagents/deepagent-code
+"""
+    print(help_text)
+
+if __name__ == "__main__":
+    main()

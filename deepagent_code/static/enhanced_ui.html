@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepAgent Code - 增强交互界面</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        .task-progress {
+            transition: width 0.3s ease;
+        }
+        .stream-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .interrupt-btn {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-6">
+        <!-- 头部 -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-3xl font-bold text-gray-800 flex items-center">
+                🚀 DeepAgent Code Enhanced
+                <span class="ml-4 text-sm font-normal bg-blue-100 text-blue-800 px-3 py-1 rounded-full">
+                    实时交互版
+                </span>
+            </h1>
+            <p class="text-gray-600 mt-2">支持任务中断、实时流式响应、错误恢复的高级编程助手</p>
+        </div>
+
+        <!-- 连接状态和控制面板 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">🔌 连接状态</h3>
+                <div id="connection-status" class="text-red-500 mb-2">未连接</div>
+                <button id="connect-btn" class="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-600">
+                    创建会话
+                </button>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">📊 任务状态</h3>
+                <div id="task-summary" class="text-sm">
+                    <div>总任务: <span id="total-tasks">0</span></div>
+                    <div>运行中: <span id="running-tasks">0</span></div>
+                    <div>已完成: <span id="completed-tasks">0</span></div>
+                </div>
+            </div>
+            
+            <div class="bg-white rounded-lg shadow-md p-4">
+                <h3 class="text-lg font-semibold text-gray-800 mb-2">⚡ 快速控制</h3>
+                <div class="space-y-2">
+                    <button id="interrupt-all-btn" class="w-full bg-red-500 text-white px-3 py-1 rounded text-sm hover:bg-red-600">
+                        中断所有任务
+                    </button>
+                    <button id="refresh-tasks-btn" class="w-full bg-green-500 text-white px-3 py-1 rounded text-sm hover:bg-green-600">
+                        刷新任务列表
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主要交互区域 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 聊天和任务创建 -->
+            <div class="bg-white rounded-lg shadow-md">
+                <div class="p-4 border-b flex justify-between items-center">
+                    <h2 class="text-xl font-semibold text-gray-800">💬 智能助手对话</h2>
+                    <div class="flex space-x-2">
+                        <select id="priority-select" class="text-sm border rounded px-2 py-1">
+                            <option value="low">低优先级</option>
+                            <option value="normal" selected>普通</option>
+                            <option value="high">高优先级</option>
+                            <option value="urgent">紧急</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- 对话历史 -->
+                <div id="chat-history" class="h-96 overflow-y-auto p-4 space-y-4">
+                    <div class="stream-message bg-blue-50 p-3 rounded-lg">
+                        <div class="font-semibold text-blue-800">🤖 DeepAgent Enhanced</div>
+                        <div class="text-gray-700 mt-1">
+                            欢迎使用增强版DeepAgent！现在支持：
+                            <ul class="mt-2 ml-4 list-disc text-sm">
+                                <li>🚫 随时中断正在执行的任务</li>
+                                <li>📺 实时查看任务执行进度</li>
+                                <li>🔧 错误自动检测和修复建议</li>
+                                <li>📋 任务队列和优先级管理</li>
+                                <li>💡 智能任务分解和步骤显示</li>
+                            </ul>
+                            请告诉我您需要什么帮助！
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 输入区域 -->
+                <div class="p-4 border-t">
+                    <div class="flex space-x-2">
+                        <input 
+                            type="text" 
+                            id="message-input" 
+                            placeholder="描述您的需求（支持复杂任务）..."
+                            class="flex-1 border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        />
+                        <button 
+                            id="send-btn" 
+                            class="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 disabled:bg-gray-400"
+                            disabled
+                        >
+                            发送
+                        </button>
+                    </div>
+                    <div class="mt-2 flex justify-between items-center">
+                        <label class="flex items-center text-sm">
+                            <input type="checkbox" id="allow-interrupt" class="mr-2" checked>
+                            <span class="text-gray-600">允许中断</span>
+                        </label>
+                        <div class="text-xs text-gray-500">
+                            Ctrl+Enter 快速发送
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 任务监控面板 -->
+            <div class="bg-white rounded-lg shadow-md">
+                <div class="p-4 border-b">
+                    <h2 class="text-xl font-semibold text-gray-800">📋 任务监控</h2>
+                </div>
+                
+                <div id="tasks-panel" class="h-96 overflow-y-auto p-4">
+                    <div class="text-center text-gray-500 py-8">
+                        暂无运行中的任务
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 实时日志面板 -->
+        <div class="mt-6 bg-white rounded-lg shadow-md">
+            <div class="p-4 border-b flex justify-between items-center">
+                <h2 class="text-xl font-semibold text-gray-800">📜 实时执行日志</h2>
+                <div class="flex space-x-2">
+                    <button id="clear-log-btn" class="text-sm bg-gray-500 text-white px-3 py-1 rounded hover:bg-gray-600">
+                        清空日志
+                    </button>
+                    <label class="flex items-center text-sm">
+                        <input type="checkbox" id="auto-scroll" class="mr-2" checked>
+                        <span>自动滚动</span>
+                    </label>
+                </div>
+            </div>
+            <div id="execution-log" class="h-64 overflow-y-auto p-4 bg-gray-50 font-mono text-sm">
+                <div class="text-gray-500">[系统] 等待任务执行...</div>
+            </div>
+        </div>
+
+        <!-- 快速示例 -->
+        <div class="mt-6 bg-white rounded-lg shadow-md p-4">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">🎯 快速示例</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <button class="quick-example text-left bg-blue-50 hover:bg-blue-100 p-3 rounded-lg" 
+                        data-message="请帮我创建一个完整的FastAPI项目，包含用户认证、数据库集成和API文档">
+                    <div class="font-semibold text-blue-800">🏗️ 复杂项目创建</div>
+                    <div class="text-sm text-gray-600 mt-1">创建包含多个功能模块的完整项目</div>
+                </button>
+                
+                <button class="quick-example text-left bg-green-50 hover:bg-green-100 p-3 rounded-lg"
+                        data-message="请分析我当前项目的代码质量，并提供详细的优化建议和重构方案">
+                    <div class="font-semibold text-green-800">🔍 深度代码分析</div>
+                    <div class="text-sm text-gray-600 mt-1">全面分析代码并提供优化方案</div>
+                </button>
+                
+                <button class="quick-example text-left bg-purple-50 hover:bg-purple-100 p-3 rounded-lg"
+                        data-message="请帮我设计一个微服务架构，包含用户服务、商品服务、订单服务和支付服务">
+                    <div class="font-semibold text-purple-800">🏛️ 架构设计</div>
+                    <div class="text-sm text-gray-600 mt-1">设计复杂的系统架构</div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 任务详情模态框 -->
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50">
+        <div class="flex items-center justify-center h-full p-4">
+            <div class="bg-white rounded-lg max-w-2xl w-full max-h-3/4 overflow-hidden">
+                <div class="p-4 border-b flex justify-between items-center">
+                    <h3 class="text-lg font-semibold">任务详情</h3>
+                    <button id="close-modal" class="text-gray-500 hover:text-gray-700">✕</button>
+                </div>
+                <div id="modal-content" class="p-4 overflow-y-auto max-h-96">
+                    <!-- 动态内容 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentSessionId = null;
+        let websocket = null;
+        let tasks = new Map();
+        let isConnected = false;
+
+        // DOM元素
+        const connectBtn = document.getElementById('connect-btn');
+        const sendBtn = document.getElementById('send-btn');
+        const messageInput = document.getElementById('message-input');
+        const chatHistory = document.getElementById('chat-history');
+        const tasksPanel = document.getElementById('tasks-panel');
+        const executionLog = document.getElementById('execution-log');
+        const connectionStatus = document.getElementById('connection-status');
+
+        // 日志记录
+        function log(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = `text-${type === 'error' ? 'red' : type === 'success' ? 'green' : 'gray'}-600`;
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            
+            executionLog.appendChild(logEntry);
+            
+            if (document.getElementById('auto-scroll').checked) {
+                executionLog.scrollTop = executionLog.scrollHeight;
+            }
+        }
+
+        // 添加聊天消息
+        function addChatMessage(content, isUser = false, type = 'message') {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `stream-message p-3 rounded-lg ${isUser ? 'bg-green-50' : 'bg-blue-50'}`;
+            
+            const iconClass = type === 'error' ? '❌' : type === 'success' ? '✅' : (isUser ? '👤' : '🤖');
+            const colorClass = isUser ? 'text-green-800' : 'text-blue-800';
+            
+            messageDiv.innerHTML = `
+                <div class="font-semibold ${colorClass}">
+                    ${iconClass} ${isUser ? '用户' : 'DeepAgent'}
+                </div>
+                <div class="text-gray-700 mt-1">${content}</div>
+            `;
+            
+            chatHistory.appendChild(messageDiv);
+            chatHistory.scrollTop = chatHistory.scrollHeight;
+        }
+
+        // 创建会话
+        async function createSession() {
+            try {
+                log('正在创建会话...');
+                const response = await axios.post('/sessions', {
+                    custom_instructions: "你是一个高级编程助手，支持复杂任务的分步执行和实时交互。",
+                    enable_subagents: true,
+                    model_provider: "auto"
+                });
+                
+                currentSessionId = response.data.session_id;
+                updateConnectionStatus(true);
+                log(`会话创建成功: ${currentSessionId}`, 'success');
+                
+                // 连接增强WebSocket
+                connectEnhancedWebSocket();
+                
+            } catch (error) {
+                log(`会话创建失败: ${error.message}`, 'error');
+                throw error;
+            }
+        }
+
+        // 连接增强WebSocket
+        function connectEnhancedWebSocket() {
+            if (!currentSessionId) return;
+            
+            const wsUrl = `ws://${window.location.host}/enhanced/ws/${currentSessionId}`;
+            websocket = new WebSocket(wsUrl);
+            
+            websocket.onopen = function() {
+                log('增强WebSocket连接成功', 'success');
+            };
+            
+            websocket.onmessage = function(event) {
+                const data = JSON.parse(event.data);
+                handleWebSocketMessage(data);
+            };
+            
+            websocket.onclose = function() {
+                log('WebSocket连接关闭');
+                updateConnectionStatus(false);
+            };
+            
+            websocket.onerror = function(error) {
+                log(`WebSocket错误: ${error}`, 'error');
+            };
+        }
+
+        // 处理WebSocket消息
+        function handleWebSocketMessage(data) {
+            switch(data.type) {
+                case 'task_created':
+                    log(`任务已创建: ${data.task_id}`, 'success');
+                    refreshTasks();
+                    break;
+                    
+                case 'stream_message':
+                    handleStreamMessage(data);
+                    break;
+                    
+                case 'task_update':
+                    updateTaskDisplay(data.task);
+                    break;
+                    
+                case 'task_control_result':
+                    log(`任务控制操作: ${data.result.action} - ${data.result.success ? '成功' : '失败'}`, 
+                        data.result.success ? 'success' : 'error');
+                    refreshTasks();
+                    break;
+                    
+                case 'tasks_list':
+                    updateTasksList(data.tasks);
+                    break;
+                    
+                case 'pong':
+                    // 心跳响应
+                    break;
+            }
+        }
+
+        // 处理流式消息
+        function handleStreamMessage(data) {
+            const streamData = data.stream_data;
+            const taskId = data.task_id;
+            
+            log(`[${taskId}] ${streamData.type}: ${streamData.content}`);
+            
+            switch(streamData.type) {
+                case 'status':
+                case 'plan':
+                case 'step_start':
+                case 'step_result':
+                case 'final_result':
+                    addChatMessage(streamData.content, false, streamData.type);
+                    break;
+                    
+                case 'error':
+                    addChatMessage(`❌ 错误: ${streamData.content}`, false, 'error');
+                    break;
+                    
+                case 'interrupted':
+                    addChatMessage(`⚠️ 任务已中断: ${streamData.content}`, false, 'warning');
+                    break;
+            }
+        }
+
+        // 发送增强消息
+        async function sendEnhancedMessage(message, priority = 'normal') {
+            if (!websocket || !currentSessionId) {
+                throw new Error('请先创建会话');
+            }
+
+            addChatMessage(message, true);
+            log(`发送增强消息: ${message}`);
+            
+            websocket.send(JSON.stringify({
+                type: 'enhanced_agent_message',
+                content: message,
+                priority: priority,
+                allow_interrupt: document.getElementById('allow-interrupt').checked
+            }));
+        }
+
+        // 任务控制
+        function controlTask(taskId, action, reason = null) {
+            if (!websocket) return;
+            
+            websocket.send(JSON.stringify({
+                type: 'task_control',
+                task_id: taskId,
+                action: action,
+                reason: reason
+            }));
+        }
+
+        // 更新任务显示
+        function updateTaskDisplay(task) {
+            const taskElement = document.getElementById(`task-${task.id}`);
+            if (taskElement) {
+                updateTaskElement(taskElement, task);
+            } else {
+                createTaskElement(task);
+            }
+            
+            tasks.set(task.id, task);
+            updateTaskSummary();
+        }
+
+        // 创建任务元素
+        function createTaskElement(task) {
+            const taskDiv = document.createElement('div');
+            taskDiv.id = `task-${task.id}`;
+            taskDiv.className = 'border rounded-lg p-3 mb-3';
+            
+            updateTaskElement(taskDiv, task);
+            tasksPanel.appendChild(taskDiv);
+        }
+
+        // 更新任务元素
+        function updateTaskElement(element, task) {
+            const statusColor = {
+                'pending': 'gray',
+                'running': 'blue',
+                'paused': 'yellow',
+                'completed': 'green',
+                'failed': 'red',
+                'cancelled': 'gray'
+            }[task.status] || 'gray';
+            
+            element.className = `border rounded-lg p-3 mb-3 border-${statusColor}-200 bg-${statusColor}-50`;
+            
+            element.innerHTML = `
+                <div class="flex justify-between items-start mb-2">
+                    <div class="flex-1">
+                        <div class="font-semibold text-${statusColor}-800">${task.description}</div>
+                        <div class="text-sm text-gray-600">ID: ${task.id}</div>
+                    </div>
+                    <div class="flex space-x-1">
+                        ${task.status === 'running' ? `
+                            <button onclick="controlTask('${task.id}', 'interrupt')" 
+                                    class="interrupt-btn bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600">
+                                中断
+                            </button>
+                        ` : ''}
+                        ${task.status === 'paused' ? `
+                            <button onclick="controlTask('${task.id}', 'resume')" 
+                                    class="bg-green-500 text-white px-2 py-1 rounded text-xs hover:bg-green-600">
+                                恢复
+                            </button>
+                        ` : ''}
+                        <button onclick="showTaskDetails('${task.id}')" 
+                                class="bg-blue-500 text-white px-2 py-1 rounded text-xs hover:bg-blue-600">
+                            详情
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="mb-2">
+                    <div class="flex justify-between text-sm mb-1">
+                        <span>进度: ${task.progress.toFixed(1)}%</span>
+                        <span class="text-${statusColor}-600">${task.status}</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div class="task-progress bg-${statusColor}-500 h-2 rounded-full" 
+                             style="width: ${task.progress}%"></div>
+                    </div>
+                </div>
+                
+                ${task.current_step ? `
+                    <div class="text-sm text-gray-600">
+                        当前步骤: ${task.current_step}
+                    </div>
+                ` : ''}
+                
+                ${task.error_message ? `
+                    <div class="text-sm text-red-600 mt-2">
+                        错误: ${task.error_message}
+                        <button onclick="fixAndContinue('${task.id}')" 
+                                class="ml-2 bg-orange-500 text-white px-2 py-1 rounded text-xs hover:bg-orange-600">
+                            修复并继续
+                        </button>
+                    </div>
+                ` : ''}
+            `;
+        }
+
+        // 显示任务详情
+        async function showTaskDetails(taskId) {
+            try {
+                const response = await axios.get(`/enhanced/task/${taskId}/stream`);
+                const messages = response.data.messages;
+                
+                const modal = document.getElementById('task-modal');
+                const content = document.getElementById('modal-content');
+                
+                content.innerHTML = `
+                    <h4 class="font-semibold mb-4">任务流式消息 (${messages.length} 条)</h4>
+                    <div class="space-y-2 max-h-64 overflow-y-auto">
+                        ${messages.map(msg => `
+                            <div class="border-l-4 border-blue-400 pl-3 py-1">
+                                <div class="text-sm font-semibold">${msg.type}</div>
+                                <div class="text-sm text-gray-600">${msg.content}</div>
+                                <div class="text-xs text-gray-400">${new Date(msg.timestamp).toLocaleString()}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                modal.classList.remove('hidden');
+            } catch (error) {
+                log(`获取任务详情失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 修复并继续
+        async function fixAndContinue(taskId) {
+            const task = tasks.get(taskId);
+            if (!task) return;
+            
+            const fixInstruction = prompt('请描述如何修复这个错误:', '');
+            if (!fixInstruction) return;
+            
+            try {
+                await axios.post('/enhanced/agent/fix-and-continue', {
+                    task_id: taskId,
+                    error_description: task.error_message,
+                    fix_instruction: fixInstruction
+                });
+                
+                log(`已提交修复指令，任务将重新开始`, 'success');
+            } catch (error) {
+                log(`提交修复指令失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 刷新任务列表
+        async function refreshTasks() {
+            if (!currentSessionId || !websocket) return;
+            
+            websocket.send(JSON.stringify({
+                type: 'get_tasks'
+            }));
+        }
+
+        // 更新任务列表
+        function updateTasksList(tasksList) {
+            tasks.clear();
+            tasksPanel.innerHTML = '';
+            
+            if (tasksList.length === 0) {
+                tasksPanel.innerHTML = '<div class="text-center text-gray-500 py-8">暂无任务</div>';
+            } else {
+                tasksList.forEach(task => {
+                    createTaskElement(task);
+                    tasks.set(task.id, task);
+                });
+            }
+            
+            updateTaskSummary();
+        }
+
+        // 更新任务摘要
+        function updateTaskSummary() {
+            const totalTasks = tasks.size;
+            const runningTasks = Array.from(tasks.values()).filter(t => t.status === 'running').length;
+            const completedTasks = Array.from(tasks.values()).filter(t => t.status === 'completed').length;
+            
+            document.getElementById('total-tasks').textContent = totalTasks;
+            document.getElementById('running-tasks').textContent = runningTasks;
+            document.getElementById('completed-tasks').textContent = completedTasks;
+        }
+
+        // 更新连接状态
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            if (connected) {
+                connectionStatus.innerHTML = '<span class="text-green-500">已连接</span>';
+                connectBtn.textContent = '重新连接';
+                sendBtn.disabled = false;
+            } else {
+                connectionStatus.innerHTML = '<span class="text-red-500">未连接</span>';
+                connectBtn.textContent = '创建会话';
+                sendBtn.disabled = true;
+            }
+        }
+
+        // 事件监听
+        connectBtn.addEventListener('click', async function() {
+            try {
+                await createSession();
+            } catch (error) {
+                alert('创建会话失败: ' + error.message);
+            }
+        });
+
+        sendBtn.addEventListener('click', function() {
+            const message = messageInput.value.trim();
+            if (message) {
+                const priority = document.getElementById('priority-select').value;
+                sendEnhancedMessage(message, priority);
+                messageInput.value = '';
+            }
+        });
+
+        messageInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                sendBtn.click();
+            }
+        });
+
+        // 快速示例
+        document.querySelectorAll('.quick-example').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const message = this.dataset.message;
+                messageInput.value = message;
+                if (isConnected) {
+                    sendBtn.click();
+                }
+            });
+        });
+
+        // 其他控制按钮
+        document.getElementById('interrupt-all-btn').addEventListener('click', function() {
+            if (confirm('确定要中断所有运行中的任务吗？')) {
+                Array.from(tasks.values())
+                    .filter(t => t.status === 'running')
+                    .forEach(t => controlTask(t.id, 'interrupt', '用户批量中断'));
+            }
+        });
+
+        document.getElementById('refresh-tasks-btn').addEventListener('click', refreshTasks);
+
+        document.getElementById('clear-log-btn').addEventListener('click', function() {
+            executionLog.innerHTML = '<div class="text-gray-500">[系统] 日志已清空</div>';
+        });
+
+        document.getElementById('close-modal').addEventListener('click', function() {
+            document.getElementById('task-modal').classList.add('hidden');
+        });
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            log('增强版DeepAgent Web界面加载完成');
+            
+            // 定期心跳
+            setInterval(function() {
+                if (websocket && websocket.readyState === WebSocket.OPEN) {
+                    websocket.send(JSON.stringify({
+                        type: 'ping'
+                    }));
+                }
+            }, 30000);
+        });
+    </script>
+</body>
+</html>

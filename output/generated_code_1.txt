@@ -1,0 +1,15 @@
+package==1.0.0 --hash=sha256:a9c6...
+  ```
+- **Maven**: Can use the checksums in the Maven Central repository
+
+### 4. Best Practices
+
+
+- Verify hashes immediately after downloading and before using dependencies
+- Use a secure hash algorithm (SHA-256 is currently recommended)
+- Consider using multiple hash algorithms for critical dependencies
+- Implement automated verification in your build process
+- Keep hash verification tools updated
+
+
+### 5. Example Script (Bash)

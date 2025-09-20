@@ -1,0 +1,494 @@
+<template>
+  <div class="tool-list-container">
+    <div class="tool-header">
+      <h2>工具管理</h2>
+      <el-button type="primary" @click="showAddDialog">添加工具</el-button>
+    </div>
+    
+    <div class="tool-filter">
+      <el-form :inline="true" :model="filterForm" class="filter-form">
+        <el-form-item label="名称">
+          <el-input v-model="filterForm.name" placeholder="工具名称" clearable @clear="handleFilter" />
+        </el-form-item>
+        
+        <el-form-item label="分类">
+          <el-select v-model="filterForm.category" placeholder="选择分类" clearable @clear="handleFilter">
+            <el-option v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="状态">
+          <el-select v-model="filterForm.status" placeholder="工具状态" clearable @clear="handleFilter">
+            <el-option label="可用" value="available" />
+            <el-option label="借出" value="borrowed" />
+            <el-option label="维护中" value="maintenance" />
+            <el-option label="报废" value="scrapped" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item>
+          <el-button type="primary" @click="handleFilter">搜索</el-button>
+          <el-button @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+    
+    <el-table
+      v-loading="loading"
+      :data="tools"
+      border
+      style="width: 100%"
+    >
+      <el-table-column prop="code" label="编号" width="120" />
+      <el-table-column prop="name" label="名称" width="150" />
+      <el-table-column prop="category" label="分类" width="120" />
+      <el-table-column prop="location" label="存放位置" width="150" />
+      <el-table-column label="状态" width="100">
+        <template #default="scope">
+          <el-tag :type="getStatusType(scope.row.status)">
+            {{ getStatusText(scope.row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column prop="purchaseDate" label="购买日期" width="120">
+        <template #default="scope">
+          {{ formatDate(scope.row.purchaseDate) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="200">
+        <template #default="scope">
+          <el-button 
+            type="primary" 
+            size="small" 
+            @click="handleEdit(scope.row)"
+          >
+            编辑
+          </el-button>
+          <el-button 
+            type="success" 
+            size="small" 
+            @click="handleView(scope.row)"
+          >
+            查看
+          </el-button>
+          <el-button 
+            type="danger" 
+            size="small" 
+            @click="handleDelete(scope.row)"
+          >
+            删除
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+    
+    <!-- 添加/编辑工具弹窗 -->
+    <el-dialog
+      v-model="dialogVisible"
+      :title="isEdit ? '编辑工具' : '添加工具'"
+      width="600px"
+    >
+      <el-form
+        ref="toolForm"
+        :model="toolForm"
+        :rules="rules"
+        label-width="100px"
+      >
+        <el-form-item label="工具名称" prop="name">
+          <el-input v-model="toolForm.name" />
+        </el-form-item>
+        
+        <el-form-item label="工具编号" prop="code">
+          <el-input v-model="toolForm.code" />
+        </el-form-item>
+        
+        <el-form-item label="分类" prop="category">
+          <el-select v-model="toolForm.category" placeholder="选择分类" filterable allow-create>
+            <el-option v-for="cat in categories" :key="cat" :label="cat" :value="cat" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="描述">
+          <el-input v-model="toolForm.description" type="textarea" rows="3" />
+        </el-form-item>
+        
+        <el-form-item label="规格">
+          <el-input v-model="toolForm.specifications" />
+        </el-form-item>
+        
+        <el-form-item label="存放位置" prop="location">
+          <el-input v-model="toolForm.location" />
+        </el-form-item>
+        
+        <el-form-item label="状态" prop="status">
+          <el-select v-model="toolForm.status" placeholder="选择状态">
+            <el-option label="可用" value="available" />
+            <el-option label="借出" value="borrowed" />
+            <el-option label="维护中" value="maintenance" />
+            <el-option label="报废" value="scrapped" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="工具图片">
+          <el-upload
+            class="avatar-uploader"
+            action="/api/tools/upload"
+            :headers="uploadHeaders"
+            :show-file-list="false"
+            :on-success="handleUploadSuccess"
+            :before-upload="beforeUpload"
+          >
+            <img v-if="toolForm.image" :src="toolForm.image" class="avatar" />
+            <el-icon v-else class="avatar-uploader-icon"><Plus /></el-icon>
+          </el-upload>
+        </el-form-item>
+        
+        <el-form-item label="购买日期">
+          <el-date-picker
+            v-model="toolForm.purchaseDate"
+            type="date"
+            placeholder="选择日期"
+            value-format="YYYY-MM-DD"
+          />
+        </el-form-item>
+        
+        <el-form-item label="上次维护日期">
+          <el-date-picker
+            v-model="toolForm.lastMaintenanceDate"
+            type="date"
+            placeholder="选择日期"
+            value-format="YYYY-MM-DD"
+          />
+        </el-form-item>
+        
+        <el-form-item label="下次维护日期">
+          <el-date-picker
+            v-model="toolForm.nextMaintenanceDate"
+            type="date"
+            placeholder="选择日期"
+            value-format="YYYY-MM-DD"
+          />
+        </el-form-item>
+      </el-form>
+      
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">确定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
+import { useToolStore } from '@/stores/tools'
+import { useAuthStore } from '@/stores/auth'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+
+const router = useRouter()
+const toolStore = useToolStore()
+const authStore = useAuthStore()
+
+// 上传相关
+const uploadHeaders = computed(() => {
+  return {
+    Authorization: `Bearer ${authStore.token}`
+  }
+})
+
+// 分页相关
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
+
+// 表格数据
+const tools = ref([])
+const loading = ref(false)
+const categories = ref(['电动工具', '手动工具', '测量工具', '木工工具', '园艺工具', '安全设备'])
+
+// 筛选表单
+const filterForm = reactive({
+  name: '',
+  category: '',
+  status: ''
+})
+
+// 工具表单
+const toolForm = reactive({
+  name: '',
+  code: '',
+  category: '',
+  description: '',
+  specifications: '',
+  location: '',
+  status: 'available',
+  image: '',
+  purchaseDate: '',
+  lastMaintenanceDate: '',
+  nextMaintenanceDate: ''
+})
+
+const rules = {
+  name: [
+    { required: true, message: '请输入工具名称', trigger: 'blur' }
+  ],
+  code: [
+    { required: true, message: '请输入工具编号', trigger: 'blur' }
+  ],
+  category: [
+    { required: true, message: '请选择分类', trigger: 'change' }
+  ],
+  location: [
+    { required: true, message: '请输入存放位置', trigger: 'blur' }
+  ],
+  status: [
+    { required: true, message: '请选择状态', trigger: 'change' }
+  ]
+}
+
+// 对话框相关
+const dialogVisible = ref(false)
+const isEdit = ref(false)
+const currentId = ref('')
+const toolForm = ref(null)
+const submitting = ref(false)
+
+// 生命周期钩子
+onMounted(() => {
+  fetchTools()
+})
+
+// 方法
+const fetchTools = async () => {
+  loading.value = true
+  try {
+    const params = {
+      page: currentPage.value,
+      limit: pageSize.value,
+      ...filterForm
+    }
+    const response = await toolStore.fetchTools(params)
+    tools.value = response.data
+    total.value = response.total
+  } catch (error) {
+    ElMessage.error('获取工具列表失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleFilter = () => {
+  currentPage.value = 1
+  fetchTools()
+}
+
+const resetFilter = () => {
+  Object.keys(filterForm).forEach(key => {
+    filterForm[key] = ''
+  })
+  currentPage.value = 1
+  fetchTools()
+}
+
+const handleSizeChange = (val) => {
+  pageSize.value = val
+  fetchTools()
+}
+
+const handleCurrentChange = (val) => {
+  currentPage.value = val
+  fetchTools()
+}
+
+const getStatusType = (status) => {
+  const map = {
+    available: 'success',
+    borrowed: 'warning',
+    maintenance: 'info',
+    scrapped: 'danger'
+  }
+  return map[status] || 'info'
+}
+
+const getStatusText = (status) => {
+  const map = {
+    available: '可用',
+    borrowed: '借出',
+    maintenance: '维护中',
+    scrapped: '报废'
+  }
+  return map[status] || '未知'
+}
+
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString()
+}
+
+const resetToolForm = () => {
+  toolForm.name = ''
+  toolForm.code = ''
+  toolForm.category = ''
+  toolForm.description = ''
+  toolForm.specifications = ''
+  toolForm.location = ''
+  toolForm.status = 'available'
+  toolForm.image = ''
+  toolForm.purchaseDate = ''
+  toolForm.lastMaintenanceDate = ''
+  toolForm.nextMaintenanceDate = ''
+}
+
+const showAddDialog = () => {
+  isEdit.value = false
+  currentId.value = ''
+  resetToolForm()
+  dialogVisible.value = true
+}
+
+const handleEdit = (row) => {
+  isEdit.value = true
+  currentId.value = row._id
+  Object.keys(toolForm).forEach(key => {
+    if (key in row) {
+      toolForm[key] = row[key]
+    }
+  })
+  dialogVisible.value = true
+}
+
+const handleView = (row) => {
+  router.push(`/admin/tools/${row._id}`)
+}
+
+const handleDelete = (row) => {
+  ElMessageBox.confirm(
+    '确定要删除这个工具吗？此操作不可恢复',
+    '警告',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      await toolStore.removeTool(row._id)
+      ElMessage.success('删除成功')
+      fetchTools()
+    } catch (error) {
+      ElMessage.error('删除失败')
+    }
+  }).catch(() => {})
+}
+
+const beforeUpload = (file) => {
+  const isImage = file.type.startsWith('image/')
+  const isLt2M = file.size / 1024 / 1024 < 2
+
+  if (!isImage) {
+    ElMessage.error('只能上传图片文件!')
+    return false
+  }
+  if (!isLt2M) {
+    ElMessage.error('图片大小不能超过 2MB!')
+    return false
+  }
+  return true
+}
+
+const handleUploadSuccess = (response) => {
+  toolForm.image = response.data.url
+}
+
+const submitForm = async () => {
+  if (!toolForm.value) return
+  
+  await toolForm.value.validate(async (valid) => {
+    if (!valid) return
+    
+    submitting.value = true
+    try {
+      if (isEdit.value) {
+        await toolStore.editTool(currentId.value, toolForm)
+        ElMessage.success('更新成功')
+      } else {
+        await toolStore.addTool(toolForm)
+        ElMessage.success('添加成功')
+      }
+      dialogVisible.value = false
+      fetchTools()
+    } catch (error) {
+      ElMessage.error(isEdit.value ? '更新失败' : '添加失败')
+    } finally {
+      submitting.value = false
+    }
+  })
+}
+</script>
+
+<style scoped>
+.tool-list-container {
+  padding: 20px;
+}
+
+.tool-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.tool-filter {
+  margin-bottom: 20px;
+}
+
+.pagination-container {
+  margin-top: 20px;
+  text-align: right;
+}
+
+.avatar-uploader {
+  text-align: center;
+  border: 1px dashed #d9d9d9;
+  border-radius: 6px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  width: 178px;
+  height: 178px;
+}
+
+.avatar-uploader:hover {
+  border-color: #409EFF;
+}
+
+.avatar-uploader-icon {
+  font-size: 28px;
+  color: #8c939d;
+  width: 178px;
+  height: 178px;
+  line-height: 178px;
+  text-align: center;
+}
+
+.avatar {
+  width: 178px;
+  height: 178px;
+  display: block;
+}
+</style>

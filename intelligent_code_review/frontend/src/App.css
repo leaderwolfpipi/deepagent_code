@@ -1,0 +1,70 @@
+.App {
+  text-align: left;
+}
+
+.ant-layout-header {
+  position: fixed;
+  z-index: 1;
+  width: 100%;
+}
+
+.ant-layout {
+  margin-top: 64px;
+}
+
+.ant-menu {
+  border-right: 0;
+}
+
+.code-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.metric-item {
+  padding: 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.metric-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: #1890ff;
+}
+
+.metric-label {
+  color: #666;
+  margin-top: 4px;
+}
+
+.issue-item {
+  margin-bottom: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  border-left: 4px solid;
+}
+
+.issue-error {
+  border-left-color: #ff4d4f;
+  background-color: #fff2f0;
+}
+
+.issue-warning {
+  border-left-color: #faad14;
+  background-color: #fffbe6;
+}
+
+.issue-info {
+  border-left-color: #1890ff;
+  background-color: #f6ffed;
+}
+
+@media (max-width: 768px) {
+  .ant-layout-sider {
+    display: none;
+  }
+}

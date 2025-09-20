@@ -1,0 +1,268 @@
+{
+  "test_summary": {
+    "total_models_tested": 5,
+    "test_timestamp": 1755520466.4590662,
+    "configuration_accuracy": 5
+  },
+  "model_details": [
+    {
+      "name": "Claude Sonnet",
+      "model_name": "claude-3-5-sonnet-20241022",
+      "provider": "anthropic",
+      "strengths": [
+        "复杂推理",
+        "代码分析",
+        "创意写作"
+      ],
+      "scenarios": [
+        "技术研究",
+        "架构设计",
+        "代码审查"
+      ]
+    },
+    {
+      "name": "GPT-4o",
+      "model_name": "gpt-4o",
+      "provider": "openai",
+      "strengths": [
+        "通用性强",
+        "多语言支持",
+        "稳定性好"
+      ],
+      "scenarios": [
+        "全栈开发",
+        "文档编写",
+        "用户界面"
+      ]
+    },
+    {
+      "name": "DeepSeek Reasoner",
+      "model_name": "deepseek-reasoner",
+      "provider": "deepseek",
+      "strengths": [
+        "逻辑推理",
+        "数学计算",
+        "算法优化"
+      ],
+      "scenarios": [
+        "算法实现",
+        "性能优化",
+        "逻辑分析"
+      ]
+    },
+    {
+      "name": "DeepSeek Coder",
+      "model_name": "deepseek-coder",
+      "provider": "deepseek",
+      "strengths": [
+        "代码生成",
+        "bug修复",
+        "重构建议"
+      ],
+      "scenarios": [
+        "代码实现",
+        "问题修复",
+        "代码优化"
+      ]
+    },
+    {
+      "name": "Llama 3.1",
+      "model_name": "llama3.1",
+      "provider": "ollama",
+      "strengths": [
+        "本地运行",
+        "数据隐私",
+        "离线使用"
+      ],
+      "scenarios": [
+        "敏感项目",
+        "离线开发",
+        "原型验证"
+      ]
+    }
+  ],
+  "test_results": [
+    {
+      "model_info": {
+        "name": "Claude Sonnet",
+        "model_name": "claude-3-5-sonnet-20241022",
+        "provider": "anthropic",
+        "strengths": [
+          "复杂推理",
+          "代码分析",
+          "创意写作"
+        ],
+        "scenarios": [
+          "技术研究",
+          "架构设计",
+          "代码审查"
+        ]
+      },
+      "detected_correctly": true,
+      "config_consistency": "✅ 完全一致",
+      "task_performance": {
+        "代码生成": 75,
+        "代码审查": 90,
+        "架构设计": 90,
+        "文档编写": 80,
+        "逻辑推理": 90,
+        "性能优化": 60
+      },
+      "timestamp": 1755520461.442741
+    },
+    {
+      "model_info": {
+        "name": "GPT-4o",
+        "model_name": "gpt-4o",
+        "provider": "openai",
+        "strengths": [
+          "通用性强",
+          "多语言支持",
+          "稳定性好"
+        ],
+        "scenarios": [
+          "全栈开发",
+          "文档编写",
+          "用户界面"
+        ]
+      },
+      "detected_correctly": true,
+      "config_consistency": "⚠️ 部分更新",
+      "task_performance": {
+        "代码生成": 85,
+        "代码审查": 80,
+        "架构设计": 65,
+        "文档编写": 95,
+        "逻辑推理": 70,
+        "性能优化": 60
+      },
+      "timestamp": 1755520462.448121
+    },
+    {
+      "model_info": {
+        "name": "DeepSeek Reasoner",
+        "model_name": "deepseek-reasoner",
+        "provider": "deepseek",
+        "strengths": [
+          "逻辑推理",
+          "数学计算",
+          "算法优化"
+        ],
+        "scenarios": [
+          "算法实现",
+          "性能优化",
+          "逻辑分析"
+        ]
+      },
+      "detected_correctly": true,
+      "config_consistency": "⚠️ 部分更新",
+      "task_performance": {
+        "代码生成": 75,
+        "代码审查": 70,
+        "架构设计": 80,
+        "文档编写": 80,
+        "逻辑推理": 95,
+        "性能优化": 80
+      },
+      "timestamp": 1755520463.450758
+    },
+    {
+      "model_info": {
+        "name": "DeepSeek Coder",
+        "model_name": "deepseek-coder",
+        "provider": "deepseek",
+        "strengths": [
+          "代码生成",
+          "bug修复",
+          "重构建议"
+        ],
+        "scenarios": [
+          "代码实现",
+          "问题修复",
+          "代码优化"
+        ]
+      },
+      "detected_correctly": true,
+      "config_consistency": "⚠️ 部分更新",
+      "task_performance": {
+        "代码生成": 95,
+        "代码审查": 85,
+        "架构设计": 65,
+        "文档编写": 80,
+        "逻辑推理": 70,
+        "性能优化": 85
+      },
+      "timestamp": 1755520464.451019
+    },
+    {
+      "model_info": {
+        "name": "Llama 3.1",
+        "model_name": "llama3.1",
+        "provider": "ollama",
+        "strengths": [
+          "本地运行",
+          "数据隐私",
+          "离线使用"
+        ],
+        "scenarios": [
+          "敏感项目",
+          "离线开发",
+          "原型验证"
+        ]
+      },
+      "detected_correctly": true,
+      "config_consistency": "⚠️ 部分更新",
+      "task_performance": {
+        "代码生成": 65,
+        "代码审查": 65,
+        "架构设计": 65,
+        "文档编写": 85,
+        "逻辑推理": 70,
+        "性能优化": 60
+      },
+      "timestamp": 1755520465.456247
+    }
+  ],
+  "performance_analysis": {
+    "Claude Sonnet": {
+      "代码生成": 75,
+      "代码审查": 90,
+      "架构设计": 90,
+      "文档编写": 80,
+      "逻辑推理": 90,
+      "性能优化": 60
+    },
+    "GPT-4o": {
+      "代码生成": 85,
+      "代码审查": 80,
+      "架构设计": 65,
+      "文档编写": 95,
+      "逻辑推理": 70,
+      "性能优化": 60
+    },
+    "DeepSeek Reasoner": {
+      "代码生成": 75,
+      "代码审查": 70,
+      "架构设计": 80,
+      "文档编写": 80,
+      "逻辑推理": 95,
+      "性能优化": 80
+    },
+    "DeepSeek Coder": {
+      "代码生成": 95,
+      "代码审查": 85,
+      "架构设计": 65,
+      "文档编写": 80,
+      "逻辑推理": 70,
+      "性能优化": 85
+    },
+    "Llama 3.1": {
+      "代码生成": 65,
+      "代码审查": 65,
+      "架构设计": 65,
+      "文档编写": 85,
+      "逻辑推理": 70,
+      "性能优化": 60
+    }
+  }
+}

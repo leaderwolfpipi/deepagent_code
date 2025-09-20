@@ -1,0 +1,389 @@
+<template>
+  <div class="borrow-list-container">
+    <div class="borrow-header">
+      <h2>借用管理</h2>
+    </div>
+    
+    <div class="borrow-filter">
+      <el-form :inline="true" :model="filterForm" class="filter-form">
+        <el-form-item label="工具名称">
+          <el-input v-model="filterForm.toolName" placeholder="工具名称" clearable @clear="handleFilter" />
+        </el-form-item>
+        
+        <el-form-item label="用户名">
+          <el-input v-model="filterForm.userName" placeholder="用户名" clearable @clear="handleFilter" />
+        </el-form-item>
+        
+        <el-form-item label="状态">
+          <el-select v-model="filterForm.status" placeholder="借用状态" clearable @clear="handleFilter">
+            <el-option label="待审批" value="pending" />
+            <el-option label="已批准" value="approved" />
+            <el-option label="已拒绝" value="rejected" />
+            <el-option label="已归还" value="returned" />
+          </el-select>
+        </el-form-item>
+        
+        <el-form-item label="借用日期">
+          <el-date-picker
+            v-model="filterForm.dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+          />
+        </el-form-item>
+        
+        <el-form-item>
+          <el-button type="primary" @click="handleFilter">搜索</el-button>
+          <el-button @click="resetFilter">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+    
+    <el-table
+      v-loading="loading"
+      :data="borrows"
+      border
+      style="width: 100%"
+    >
+      <el-table-column prop="tool.name" label="工具名称" width="150" />
+      <el-table-column prop="tool.code" label="工具编号" width="120" />
+      <el-table-column prop="user.name" label="借用人" width="120" />
+      <el-table-column prop="user.department" label="部门" width="120" />
+      <el-table-column label="借用日期" width="120">
+        <template #default="scope">
+          {{ formatDate(scope.row.borrowDate) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="预计归还日期" width="120">
+        <template #default="scope">
+          {{ formatDate(scope.row.expectedReturnDate) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="实际归还日期" width="120">
+        <template #default="scope">
+          {{ scope.row.actualReturnDate ? formatDate(scope.row.actualReturnDate) : '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100">
+        <template #default="scope">
+          <el-tag :type="getBorrowStatusType(scope.row.status)">
+            {{ getBorrowStatusText(scope.row.status) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="240">
+        <template #default="scope">
+          <el-button 
+            v-if="scope.row.status === 'pending'"
+            type="success" 
+            size="small" 
+            @click="handleApprove(scope.row)"
+          >
+            批准
+          </el-button>
+          <el-button 
+            v-if="scope.row.status === 'pending'"
+            type="danger" 
+            size="small" 
+            @click="handleReject(scope.row)"
+          >
+            拒绝
+          </el-button>
+          <el-button 
+            v-if="scope.row.status === 'approved'"
+            type="primary" 
+            size="small" 
+            @click="handleReturn(scope.row)"
+          >
+            归还
+          </el-button>
+          <el-button 
+            type="info" 
+            size="small" 
+            @click="handleView(scope.row)"
+          >
+            查看
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+    
+    <!-- 拒绝原因弹窗 -->
+    <el-dialog
+      v-model="rejectDialogVisible"
+      title="拒绝原因"
+      width="400px"
+    >
+      <el-form>
+        <el-form-item label="拒绝原因">
+          <el-input v-model="rejectReason" type="textarea" rows="3" />
+        </el-form-item>
+      </el-form>
+      
+      <template #footer>
+        <el-button @click="rejectDialogVisible = false">取消</el-button>
+        <el-button type="danger" @click="confirmReject">确定拒绝</el-button>
+      </template>
+    </el-dialog>
+    
+    <!-- 归还工具弹窗 -->
+    <el-dialog
+      v-model="returnDialogVisible"
+      title="归还工具"
+      width="400px"
+    >
+      <el-form>
+        <el-form-item label="归还备注">
+          <el-input v-model="returnNotes" type="textarea" rows="3" placeholder="工具状态、损坏情况等..." />
+        </el-form-item>
+      </el-form>
+      
+      <template #footer>
+        <el-button @click="returnDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmReturn">确认归还</el-button>
+      </template>
+    </el-dialog>
+    
+    <!-- 查看借用详情弹窗 -->
+    <el-dialog
+      v-model="viewDialogVisible"
+      title="借用详情"
+      width="600px"
+    >
+      <div v-if="currentBorrow" class="borrow-detail">
+        <el-descriptions :column="2" border>
+          <el-descriptions-item label="工具名称">{{ currentBorrow.tool?.name }}</el-descriptions-item>
+          <el-descriptions-item label="工具编号">{{ currentBorrow.tool?.code }}</el-descriptions-item>
+          <el-descriptions-item label="借用人">{{ currentBorrow.user?.name }}</el-descriptions-item>
+          <el-descriptions-item label="部门">{{ currentBorrow.user?.department }}</el-descriptions-item>
+          <el-descriptions-item label="借用日期">{{ formatDate(currentBorrow.borrowDate) }}</el-descriptions-item>
+          <el-descriptions-item label="预计归还日期">{{ formatDate(currentBorrow.expectedReturnDate) }}</el-descriptions-item>
+          <el-descriptions-item label="实际归还日期">
+            {{ currentBorrow.actualReturnDate ? formatDate(currentBorrow.actualReturnDate) : '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item label="状态">
+            <el-tag :type="getBorrowStatusType(currentBorrow.status)">
+              {{ getBorrowStatusText(currentBorrow.status) }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item label="备注" :span="2">
+            {{ currentBorrow.notes || '无' }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { getBorrows, approveBorrow, rejectBorrow, returnTool } from '@/api/borrows'
+import { ElMessage, ElMessageBox } from 'element-plus'
+
+// 分页相关
+const currentPage = ref(1)
+const pageSize = ref(10)
+const total = ref(0)
+
+// 表格数据
+const borrows = ref([])
+const loading = ref(false)
+
+// 筛选表单
+const filterForm = reactive({
+  toolName: '',
+  userName: '',
+  status: '',
+  dateRange: []
+})
+
+// 弹窗相关
+const rejectDialogVisible = ref(false)
+const returnDialogVisible = ref(false)
+const viewDialogVisible = ref(false)
+const rejectReason = ref('')
+const returnNotes = ref('')
+const currentBorrow = ref(null)
+const currentBorrowId = ref('')
+
+// 生命周期钩子
+onMounted(() => {
+  fetchBorrows()
+})
+
+// 方法
+const fetchBorrows = async () => {
+  loading.value = true
+  try {
+    const params = {
+      page: currentPage.value,
+      limit: pageSize.value,
+      toolName: filterForm.toolName,
+      userName: filterForm.userName,
+      status: filterForm.status
+    }
+    
+    if (filterForm.dateRange && filterForm.dateRange.length === 2) {
+      params.startDate = filterForm.dateRange[0]
+      params.endDate = filterForm.dateRange[1]
+    }
+    
+    const response = await getBorrows(params)
+    borrows.value = response.data
+    total.value = response.total
+  } catch (error) {
+    ElMessage.error('获取借用记录失败')
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleFilter = () => {
+  currentPage.value = 1
+  fetchBorrows()
+}
+
+const resetFilter = () => {
+  filterForm.toolName = ''
+  filterForm.userName = ''
+  filterForm.status = ''
+  filterForm.dateRange = []
+  currentPage.value = 1
+  fetchBorrows()
+}
+
+const handleSizeChange = (val) => {
+  pageSize.value = val
+  fetchBorrows()
+}
+
+const handleCurrentChange = (val) => {
+  currentPage.value = val
+  fetchBorrows()
+}
+
+const getBorrowStatusType = (status) => {
+  const map = {
+    pending: 'info',
+    approved: 'success',
+    rejected: 'danger',
+    returned: 'warning'
+  }
+  return map[status] || 'info'
+}
+
+const getBorrowStatusText = (status) => {
+  const map = {
+    pending: '待审批',
+    approved: '已批准',
+    rejected: '已拒绝',
+    returned: '已归还'
+  }
+  return map[status] || '未知'
+}
+
+const formatDate = (dateString) => {
+  if (!dateString) return ''
+  const date = new Date(dateString)
+  return date.toLocaleDateString()
+}
+
+const handleApprove = (row) => {
+  ElMessageBox.confirm(
+    '确定批准该借用申请吗？',
+    '确认',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'info'
+    }
+  ).then(async () => {
+    try {
+      await approveBorrow(row._id)
+      ElMessage.success('批准成功')
+      fetchBorrows()
+    } catch (error) {
+      ElMessage.error('操作失败')
+    }
+  }).catch(() => {})
+}
+
+const handleReject = (row) => {
+  currentBorrowId.value = row._id
+  rejectReason.value = ''
+  rejectDialogVisible.value = true
+}
+
+const confirmReject = async () => {
+  try {
+    await rejectBorrow(currentBorrowId.value, rejectReason.value)
+    ElMessage.success('已拒绝借用申请')
+    rejectDialogVisible.value = false
+    fetchBorrows()
+  } catch (error) {
+    ElMessage.error('操作失败')
+  }
+}
+
+const handleReturn = (row) => {
+  currentBorrowId.value = row._id
+  returnNotes.value = ''
+  returnDialogVisible.value = true
+}
+
+const confirmReturn = async () => {
+  try {
+    await returnTool(currentBorrowId.value, returnNotes.value)
+    ElMessage.success('工具归还成功')
+    returnDialogVisible.value = false
+    fetchBorrows()
+  } catch (error) {
+    ElMessage.error('操作失败')
+  }
+}
+
+const handleView = (row) => {
+  currentBorrow.value = row
+  viewDialogVisible.value = true
+}
+</script>
+
+<style scoped>
+.borrow-list-container {
+  padding: 20px;
+}
+
+.borrow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.borrow-filter {
+  margin-bottom: 20px;
+}
+
+.pagination-container {
+  margin-top: 20px;
+  text-align: right;
+}
+
+.borrow-detail {
+  padding: 20px;
+}
+</style>

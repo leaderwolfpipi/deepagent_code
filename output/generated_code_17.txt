@@ -1,0 +1,138 @@
+<template>
+  <div class="admin-layout">
+    <el-container>
+      <el-aside width="220px">
+        <div class="logo">MCP Admin</div>
+        <el-menu
+          :default-active="activeMenu"
+          class="el-menu-vertical"
+          background-color="#304156"
+          text-color="#bfcbd9"
+          active-text-color="#409EFF"
+          :router="true"
+        >
+          <el-menu-item index="/admin">
+            <el-icon><Monitor /></el-icon>
+            <span>仪表盘</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/users">
+            <el-icon><User /></el-icon>
+            <span>用户管理</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/tools">
+            <el-icon><Tools /></el-icon>
+            <span>工具管理</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/borrows">
+            <el-icon><Document /></el-icon>
+            <span>借用管理</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/maintenance">
+            <el-icon><Setting /></el-icon>
+            <span>维护管理</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/statistics">
+            <el-icon><DataAnalysis /></el-icon>
+            <span>统计分析</span>
+          </el-menu-item>
+          
+          <el-menu-item index="/admin/settings">
+            <el-icon><Setting /></el-icon>
+            <span>系统设置</span>
+          </el-menu-item>
+        </el-menu>
+      </el-aside>
+      
+      <el-container>
+        <el-header>
+          <div class="header-right">
+            <el-dropdown trigger="click" @command="handleCommand">
+              <span class="el-dropdown-link">
+                {{ user.name }}
+                <el-icon class="el-icon--right"><arrow-down /></el-icon>
+              </span>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="profile">个人信息</el-dropdown-item>
+                  <el-dropdown-item command="logout">退出登录</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
+        </el-header>
+        
+        <el-main>
+          <router-view />
+        </el-main>
+      </el-container>
+    </el-container>
+  </div>
+</template>
+
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { Monitor, User, Tools, Document, Setting, DataAnalysis } from '@element-plus/icons-vue'
+
+const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
+
+const user = computed(() => authStore.user || {})
+const activeMenu = computed(() => route.path)
+
+const handleCommand = (command) => {
+  if (command === 'profile') {
+    router.push('/admin/profile')
+  } else if (command === 'logout') {
+    authStore.logoutUser()
+  }
+}
+</script>
+
+<style scoped>
+.admin-layout {
+  height: 100vh;
+}
+
+.el-aside {
+  background-color: #304156;
+  color: #bfcbd9;
+}
+
+.logo {
+  height: 60px;
+  line-height: 60px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+  color: #fff;
+}
+
+.el-menu {
+  border-right: none;
+}
+
+.el-header {
+  background-color: #fff;
+  color: #333;
+  line-height: 60px;
+  border-bottom: 1px solid #e6e6e6;
+}
+
+.header-right {
+  float: right;
+  padding-right: 20px;
+}
+
+.el-dropdown-link {
+  cursor: pointer;
+  color: #409EFF;
+}
+</style>

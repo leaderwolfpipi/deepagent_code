@@ -1,0 +1,11 @@
+{
+  _id: ObjectId,
+  toolId: ObjectId(ref: Tool),
+  maintainer: String,
+  maintenanceDate: Date,
+  description: String,
+  cost: Number,
+  status: String(pending/completed),
+  createdAt: Date,
+  updatedAt: Date
+}
